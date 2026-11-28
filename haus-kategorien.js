@@ -1,4 +1,4 @@
-// haus-kategorien v1.1.0
+// haus-kategorien v1.1.1
 // Dashboard-Strategie, einzeln installierbar (Home Assistant Marketplace / HACS, Kategorie Dashboard).
 // ===== Dashboard-Strategie "haus-kategorien" (Kategorien zuerst, darunter Etagen und Räume) =====
 (() => {
@@ -727,6 +727,9 @@
           f("weitere", "Übrige Quellen als Auswahl (Standard: an)", BOOL), f("fernbedienung", "Fernbedienung (Standard: an)", BOOL),
           f("quellen", "Quellen-Tasten", liste({ quelle: feld("Quelle (wie am Receiver)", TEXT, true), name: feld("Name", TEXT), icon: feld("Icon", ICON),
             remote: feld("Fernbedienung (remote)", ent("remote")), webos: feld("Fernbedienung (webOS-Player)", ent("media_player")) }, "name")),
+          f("cast", "Chromecast im Receiver (Radio)", ent("media_player")), f("cast_quelle", "Quelle am Receiver für Cast (Standard: Network)", TEXT),
+          f("suche", "Sendersuche", BOOL), f("laender", "Länder für die Suche (z. B. AT, DE)", { text: { multiple: true } }),
+          f("sender", "Radiosender", SENDER),
           ...Object.entries(EIN).map(([n, x]) => f(n, x.label, x.selector)),
         ], "receiver"),
         abschnitt("Sat-Receiver", "mdi:satellite-variant", [
@@ -865,4 +868,4 @@
   if (!customElements.get("ll-strategy-view-haus-kategorie")) customElements.define("ll-strategy-view-haus-kategorie", HausKategorieView);
 })();
 
-console.info("%c haus-kategorien %c v1.1.0 ", "color:#fff;background:#03a9f4;font-weight:700", "color:#03a9f4");
+console.info("%c haus-kategorien %c v1.1.1 ", "color:#fff;background:#03a9f4;font-weight:700", "color:#03a9f4");
