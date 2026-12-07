@@ -55,6 +55,7 @@ Der Code enthält keine Vorbelegung. Fehlende Einträge werden übersprungen.
 | `filter_reset` | Text / Entity-ID |
 | `lueftung_bild` | Text / Entity-ID |
 | `ueberhitzungsschutz` | Text / Entity-ID |
+| `lueftung_karte` | Objekt (Felder der Lüftung-Karte, ersetzt Anlagenbild und Lüftungskacheln) |
 | `automatik_alle` | Text / Entity-ID |
 | `service_prefix` | Text / Entity-ID |
 | `wasser_zaehler` | Text / Entity-ID |

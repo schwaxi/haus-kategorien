@@ -1,4 +1,4 @@
-// haus-kategorien v1.1.1
+// haus-kategorien v1.2.0
 // Dashboard-Strategie, einzeln installierbar (Home Assistant Marketplace / HACS, Kategorie Dashboard).
 // ===== Dashboard-Strategie "haus-kategorien" (Kategorien zuerst, darunter Etagen und Räume) =====
 (() => {
@@ -6,6 +6,8 @@
   // Dashboard-Konfiguration (strategy: ...). Hier stehen bewusst keine Vorgaben.
   const STD = { etagen: [] };
 
+  // Lüftungsstufen der Kachel (esphome-comfoair meldet Abwesend als "quiet", nicht mehr "off")
+  const STUFEN_LUEFTUNG = ["quiet", "low", "medium", "high"];
   const KATEGORIEN = [
     { id: "licht", titel: "Licht", icon: "mdi:lightbulb-group" },
     { id: "beschattung", titel: "Beschattung", icon: "mdi:window-shutter" },
@@ -147,8 +149,11 @@
       karte: (k, id, name) => ({ type: "tile", entity: id, name: name.replace(/^comfoair\s+/i, ""), grid_options: { columns: 6 } }),
       oben: (k) => {
         const c = k.cfg, cards = [{ type: "heading", heading: "Lüftung", icon: "mdi:fan" }];
+        // Eigene Lüftung-Karte (Schema, Stufen, Sonderbetrieb, Filter) ersetzt Anlagenbild und Einzelkacheln
+        const lk = c.lueftung_karte && customElements.get("lueftung-karte") && k.hass.states[c.lueftung_karte.klima || c.lueftung];
+        if (lk) cards.push(Object.assign({ type: "custom:lueftung-karte", klima: c.lueftung, grid_options: { columns: 12 } }, c.lueftung_karte));
         // Anlagenbild der Lüftung mit Temperaturen, Ventilatoren, Bypass und Filter
-        if (c.lueftung_bild && k.hass.states["sensor.comfoair_supply_air_temperature"]) {
+        if (!lk && c.lueftung_bild && k.hass.states["sensor.comfoair_supply_air_temperature"]) {
           const el = (entity, top, left, extra) => Object.assign({ type: "state-label", entity, style: { top, left } }, extra || {});
           cards.push({ type: "picture-elements", image: c.lueftung_bild, grid_options: { columns: 12 }, elements: [
             el("sensor.comfoair_intake_fan_speed", "59%", "73%", { style: { top: "59%", left: "73%", color: "white" } }),
@@ -167,15 +172,15 @@
             el("sensor.comfoair_filter_warning_weeks", "78%", "50%"),
           ] });
         }
-        if (k.hass.states[c.lueftung]) cards.push({ type: "tile", entity: c.lueftung, name: "Lüftung",
+        if (!lk && k.hass.states[c.lueftung]) cards.push({ type: "tile", entity: c.lueftung, name: "Lüftung",
           state_content: ["fan_mode", "current_temperature"], grid_options: { columns: 12 },
-          features: [{ type: "climate-fan-modes", style: "icons", fan_modes: ["off", "low", "medium", "high"] }] });
-        if (k.hass.states[c.stosslueften]) cards.push({ type: "tile", entity: c.stosslueften, name: "Stoßlüften", color: "green",
+          features: [{ type: "climate-fan-modes", style: "icons", fan_modes: STUFEN_LUEFTUNG }] });
+        if (!lk && k.hass.states[c.stosslueften]) cards.push({ type: "tile", entity: c.stosslueften, name: "Stoßlüften", color: "green",
           icon: "mdi:weather-windy", tap_action: { action: "perform-action", perform_action: "script.turn_on", target: { entity_id: c.stosslueften } },
           grid_options: { columns: 6 } });
-        if (k.hass.states[c.stosslueften_timer]) cards.push({ type: "tile", entity: c.stosslueften_timer, name: "Dauer",
+        if (!lk && k.hass.states[c.stosslueften_timer]) cards.push({ type: "tile", entity: c.stosslueften_timer, name: "Dauer",
           features: [{ type: "numeric-input", style: "buttons" }], features_position: "inline", grid_options: { columns: 6 } });
-        if (k.hass.states[c.filter_reset]) cards.push({ type: "tile", entity: c.filter_reset, name: "Filter zurücksetzen", grid_options: { columns: 12 } });
+        if (!lk && k.hass.states[c.filter_reset]) cards.push({ type: "tile", entity: c.filter_reset, name: "Filter zurücksetzen", grid_options: { columns: 12 } });
         if (k.hass.states[c.ueberhitzungsschutz]) cards.push({ type: "tile", entity: c.ueberhitzungsschutz, name: "Überhitzungsschutz (Stufe niedrig über 27 °C)",
           icon: "mdi:sun-thermometer", color: "light-green", features: [{ type: "toggle" }], features_position: "inline", tap_action: { action: "toggle" }, grid_options: { columns: 12 } });
         return cards.length > 1 ? [{ type: "grid", column_span: 2, cards }] : [];
@@ -468,6 +473,7 @@
       case "custom:aufklapp-karte": return 1.2;
       case "custom:puffer-karte": return 4;
       case "custom:kessel-karte": return 4.2;
+      case "custom:lueftung-karte": return 7;
       case "custom:heizkreis-karte": return 4.2;
       case "custom:receiver-karte": return 4.5;
       case "custom:sat-karte": return 4;
@@ -623,7 +629,7 @@
     sections.push({ type: "grid", cards: [{ type: "heading", heading: "Schnellzugriff", icon: "mdi:gesture-tap-button" },
       ...t(c.automatik_alle, "Beschattung Automatik", { icon: "mdi:window-shutter-auto", color: "green", features: [{ type: "toggle" }], features_position: "inline", tap_action: { action: "toggle" }, grid_options: { columns: 12 } }),
       ...t(c.haustuer, "Haustür", { features: [{ type: "lock-commands" }], grid_options: { columns: 12 } }),
-      ...t(c.lueftung, "Lüftung", { state_content: ["fan_mode", "current_temperature"], features: [{ type: "climate-fan-modes", style: "icons", fan_modes: ["off", "low", "medium", "high"] }], grid_options: { columns: 12 } })] });
+      ...t(c.lueftung, "Lüftung", { state_content: ["fan_mode", "current_temperature"], features: [{ type: "climate-fan-modes", style: "icons", fan_modes: STUFEN_LUEFTUNG }], grid_options: { columns: 12 } })] });
     sections.push({ type: "grid", column_span: 4, cards: [{ type: "heading", heading: "Bereiche", icon: "mdi:view-grid" },
       ...KATEGORIEN.map((kat) => ({ type: "shortcut", label: kat.titel, icon: kat.icon, grid_options: { columns: 3 },
         tap_action: { action: "navigate", navigation_path: `/${basis}/${kat.id}` } }))] });
@@ -688,6 +694,7 @@
         f("lueftung", "Lüftungsanlage", ent("climate")), f("stosslueften", "Stoßlüften (Skript)", ent("script")),
         f("stosslueften_timer", "Dauer Stoßlüften", ent(["input_number", "number"])), f("filter_reset", "Filter zurücksetzen", ent(["button", "input_button", "script"])),
         f("lueftung_bild", "Anlagenbild (URL, z. B. /local/…)", TEXT), f("ueberhitzungsschutz", "Überhitzungsschutz", ent(["automation", "switch", "input_boolean"])),
+        f("lueftung_karte", "Lüftung-Karte (Einstellungen)", { object: {} }, "Optional, braucht die Lüftung-Karte: Felder wie bei custom:lueftung-karte (klima wird von „Lüftungsanlage“ übernommen). Ersetzt Anlagenbild, Stufen-, Stoßlüften- und Filterkachel."),
       ]),
       abschnitt("Wasser", "mdi:water", [
         f("wasser_zaehler", "Wasserzähler (Zählerstand)", s), f("wasser_tag", "Verbrauch heute", s),
@@ -868,4 +875,4 @@
   if (!customElements.get("ll-strategy-view-haus-kategorie")) customElements.define("ll-strategy-view-haus-kategorie", HausKategorieView);
 })();
 
-console.info("%c haus-kategorien %c v1.1.1 ", "color:#fff;background:#03a9f4;font-weight:700", "color:#03a9f4");
+console.info("%c haus-kategorien %c v1.2.0 ", "color:#fff;background:#03a9f4;font-weight:700", "color:#03a9f4");
